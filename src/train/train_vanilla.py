@@ -8,13 +8,16 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from src.datasets import SeriesData, make_datasets, make_loader
-from src.models.vanilla_transformer import VanillaTransformer, VestasConfig
+from src.models.vanilla_transformer import VanillaTransformer, VanillaTransformerHistoryOnly, VestasConfig
 from src.seed import seed_everything
 
 DEVICE = "cuda"
+TP = "future__obs__theoretical_power"
 
 
-def _inputs(b: dict, tp_col: int):
+def _inputs(b: dict, tp_col):
+    if tp_col is None:
+        return b["hist"].to(DEVICE), b["hist_feat"].to(DEVICE)
     return b["hist"].to(DEVICE), b["hist_feat"].to(DEVICE), b["fut_feat"][:, :, tp_col:tp_col + 1].to(DEVICE)
 
 
@@ -37,8 +40,8 @@ def run_vanilla(data_cfg, training: dict, seed: int, out: Path) -> tuple:
     seed_everything(seed)
     series = SeriesData(data_cfg)
     ds = make_datasets(data_cfg, series)
-    tp_col = series.fut_feature_names.index("future__obs__theoretical_power")
-    model = VanillaTransformer(VestasConfig()).to(DEVICE)
+    tp_col = series.fut_feature_names.index(TP) if TP in series.fut_feature_names else None
+    model = (VanillaTransformer if tp_col is not None else VanillaTransformerHistoryOnly)(VestasConfig()).to(DEVICE)
     opt = torch.optim.AdamW(model.parameters(), lr=training["lr"], weight_decay=training["weight_decay"])
     bs = training["batch_size"]
     best, best_state, wait, history = float("inf"), None, 0, []

@@ -1,6 +1,6 @@
 import importlib
 
-DATASETS = ("heat", "wind")
+DATASETS = ("heat", "wind", "wind_nofuture")
 
 
 def dataset_module(name: str):

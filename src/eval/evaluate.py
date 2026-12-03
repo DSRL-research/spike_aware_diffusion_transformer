@@ -22,6 +22,10 @@ def predict(cfg: ExperimentConfig, dataset: WindowDataset, model, noise=None, pr
             p_t = probs(batch) if probs is not None else None
             gens = window_generators(seed, batch["window"].tolist(), device)
             pred = ddim_sample(model, noise, batch, cfg.diffusion, cfg.data.horizon, p_t=p_t, generator=gens)
+        elif cfg.model_type == "diffusion_direct":
+            B = batch["hist"].size(0)
+            _, pred = model(torch.zeros(B, cfg.data.horizon, 1, device=device), batch["hist"],
+                            torch.zeros(B, dtype=torch.long, device=device), batch["hist_feat"], batch["fut_feat"])
         else:
             pred = model(batch["hist"], batch["hist_feat"], batch["fut_feat"])
         out["pred_norm"].append(pred.squeeze(-1).cpu().numpy())

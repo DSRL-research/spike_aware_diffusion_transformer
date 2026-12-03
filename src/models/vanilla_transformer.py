@@ -108,3 +108,17 @@ class VanillaTransformer(nn.Module):
         fut_flat = fut_cond.squeeze(-1)
         out = self.head(torch.cat([summary, fut_flat], dim=-1))
         return out.unsqueeze(-1)
+
+
+class VanillaTransformerHistoryOnly(VanillaTransformer):
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.head = nn.Linear(cfg.d_model, cfg.forecast_horizon)
+
+    def forward(self, hist, temp_emb, fut_cond=None):
+        B, L, _ = hist.shape
+        x = torch.cat([hist, temp_emb], dim=-1)
+        x = self.input_proj(x) + self.pos_emb[:, :L, :]
+        for blk in self.blocks:
+            x = blk(x)
+        return self.head(x.mean(dim=1)).unsqueeze(-1)

@@ -18,6 +18,9 @@ NETWORK = dict(num_layers=2, num_cells=40, cell_type="GRU", dropout_rate=0.1, co
                dilation_cycle_length=2, scaling=True)
 TRAINER = dict(epochs=100, batch_size=64, num_batches_per_epoch=100, learning_rate=1e-3, weight_decay=1e-6,
                maximum_learning_rate=1e-2, clip_gradient=None)
+TUNED = {"heat": dict(network=dict(num_cells=128), trainer=dict(maximum_learning_rate=1e-3)),
+         "wind": dict(network=dict(residual_channels=32), trainer={}),
+         "wind_nofuture": dict(network={}, trainer=dict(maximum_learning_rate=1e-3))}
 PATIENCE = 10
 NUM_SAMPLES = 100
 

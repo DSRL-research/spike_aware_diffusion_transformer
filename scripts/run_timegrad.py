@@ -13,7 +13,7 @@ from src.seed import seed_everything
 
 DEVICE = "cuda"
 LOADER_WORKERS = 4
-WINDOWS_PER_PASS = 256
+WINDOWS_PER_PASS = 128
 
 
 def cycle(loader):
@@ -34,8 +34,7 @@ def validation_loss(net, loader) -> float:
     return total / n
 
 
-def fit(net, train_loader, val_loader) -> list:
-    s = tg.TRAINER
+def fit(net, train_loader, val_loader, s: dict) -> list:
     optimizer = Adam(net.parameters(), lr=s["learning_rate"], weight_decay=s["weight_decay"])
     scheduler = OneCycleLR(optimizer, max_lr=s["maximum_learning_rate"], steps_per_epoch=s["num_batches_per_epoch"],
                            epochs=s["epochs"])
@@ -69,12 +68,13 @@ def run(dataset: str, seed: int) -> dict:
     data = make_datasets(ds_mod.DATA, series)
     train, test = tg.TimeGradWindows(data["train"], training=True), tg.TimeGradWindows(data["test"], training=False)
     network = tg.timegrad_network()
-    kwargs = tg.network_kwargs(train)
+    kwargs = dict(tg.network_kwargs(train), **tg.TUNED[dataset]["network"])
+    settings = dict(tg.TRAINER, **tg.TUNED[dataset]["trainer"])
     net = network.TimeGradTrainingNetwork(**copy.deepcopy(kwargs)).to(DEVICE)
-    train_loader = make_loader(train, tg.TRAINER["batch_size"], shuffle=True, seed=seed, drop_last=True,
+    train_loader = make_loader(train, settings["batch_size"], shuffle=True, seed=seed, drop_last=True,
                                num_workers=LOADER_WORKERS)
     val_loader = make_loader(tg.TimeGradWindows(data["val"], training=True), 256, shuffle=False, seed=seed)
-    history = fit(net, train_loader, val_loader)
+    history = fit(net, train_loader, val_loader, settings)
     out.mkdir(parents=True, exist_ok=True)
     torch.save(net.state_dict(), out / "model.pt")
     pnet = network.TimeGradPredictionNetwork(num_parallel_samples=tg.NUM_SAMPLES, **copy.deepcopy(kwargs)).to(DEVICE)

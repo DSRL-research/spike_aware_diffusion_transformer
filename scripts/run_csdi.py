@@ -8,8 +8,9 @@ from src.seed import seed_everything
 
 DEVICE = "cuda"
 N_DRAWS = 5
-SETUP = {"heat": dict(known_lags=True, csdi={}, rows=80), "wind": dict(known_lags=False,
-                                                                       csdi={"train.itr_per_epoch": 700}, rows=160)}
+SETUP = {"heat": dict(known_lags=True, csdi={}, rows=80),
+         "wind": dict(known_lags=False, csdi={"train.itr_per_epoch": 700}, rows=160),
+         "wind_nofuture": dict(known_lags=False, csdi={"train.itr_per_epoch": 700}, rows=160)}
 
 
 def run(dataset: str, seed: int) -> dict:

@@ -1,7 +1,11 @@
 import numpy as np
 
+from src.datasets import window_stats
+
 SMAPE_EPS = 1e-6
-KEYS = ("mae", "rmse", "r2", "smape", "spike_mae", "spike_rmse")
+SPIKE_KS = (1.5, 2.0, 2.5)
+SPIKE_KEYS = tuple(f"spike_{m}_{k}" for k in SPIKE_KS for m in ("mae", "rmse"))
+KEYS = ("mae", "rmse", "r2", "smape") + SPIKE_KEYS
 
 
 def point_metrics(y_true, y_pred) -> dict:
@@ -37,12 +41,24 @@ def overlap_average(hist_end, values, n_total: int) -> np.ndarray:
     return total[covered] / count[covered]
 
 
-def overlap_metrics(hist_end, y_true, y_pred, spike) -> dict:
+def spike_labels(series, hist_end, k: float) -> np.ndarray:
+    H, F = series.cfg.history, series.cfg.horizon
+    out = np.empty((len(hist_end), F), dtype=bool)
+    for i, he in enumerate(np.asarray(hist_end)):
+        mean, std = window_stats(series.history_values[he - H:he])
+        out[i] = (series.target[he:he + F] - mean) / std > k
+    return out
+
+
+def overlap_metrics(hist_end, y_true, y_pred, spikes: dict) -> dict:
     n_total = int(np.asarray(hist_end).max()) + np.asarray(y_pred).shape[1]
     p = overlap_average(hist_end, y_pred, n_total)
     y = overlap_average(hist_end, y_true, n_total)
-    share = overlap_average(hist_end, np.asarray(spike, dtype=np.float64), n_total)
-    return {**point_metrics(y, p), **spike_metrics(y, p, share >= 0.5)}
+    out = point_metrics(y, p)
+    for k, spike in spikes.items():
+        share = overlap_average(hist_end, np.asarray(spike, dtype=np.float64), n_total)
+        out.update({f"{name}_{k}": v for name, v in spike_metrics(y, p, share >= 0.5).items()})
+    return out
 
 
 def forecast(pred: dict, shift=None, clip: bool = False) -> np.ndarray:
@@ -52,8 +68,8 @@ def forecast(pred: dict, shift=None, clip: bool = False) -> np.ndarray:
     return pn * pred["std"][:, None] + pred["mean"][:, None]
 
 
-def scores(pred: dict, shift=None, clip: bool = False) -> dict:
-    return overlap_metrics(pred["hist_end"], pred["y_true"], forecast(pred, shift, clip), pred["spike"])
+def scores(pred: dict, spikes: dict, shift=None, clip: bool = False) -> dict:
+    return overlap_metrics(pred["hist_end"], pred["y_true"], forecast(pred, shift, clip), spikes)
 
 
 def summarize(per_seed: list) -> dict:
@@ -68,4 +84,5 @@ def format_row(name: str, per_seed: list) -> str:
 
 
 def table_header() -> list:
-    return ["| model | MAE | RMSE | R² | sMAPE % | Spike-MAE | Spike-RMSE |", "|---|---|---|---|---|---|---|"]
+    spikes = [f"{'Spike-MAE' if 'mae' in k else 'Spike-RMSE'} k={k.split('_')[-1]}" for k in SPIKE_KEYS]
+    return ["| model | MAE | RMSE | R² | sMAPE % | " + " | ".join(spikes) + " |", "|---" * (len(KEYS) + 1) + "|"]

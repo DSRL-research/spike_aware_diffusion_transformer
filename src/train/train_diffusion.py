@@ -54,6 +54,8 @@ class DiffusionTrainer:
         b = to_device(batch, self.device)
         x0 = b["fut"]
         B = b["hist"].size(0)
+        if self.cfg.model_type == "diffusion_direct":
+            return self.direct_loss(b, x0)
         t = torch.randint(0, self.cfg.diffusion.timesteps, (B,), device=self.device)
         p_t = self.probs(b) if self.probs is not None else None
         eps = self.noise.sample(x0.shape, b["context"], b["hour"], p_t=p_t)
@@ -72,6 +74,18 @@ class DiffusionTrainer:
             loss_x0 = F.mse_loss(x0_hat, x0)
         lam = self.cfg.diffusion.lambda_eps
         return lam * loss_eps + (1 - lam) * loss_x0
+
+    def direct_loss(self, b: dict, x0: torch.Tensor) -> torch.Tensor:
+        t = torch.zeros(x0.size(0), dtype=torch.long, device=self.device)
+        with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.cfg.train.amp):
+            _, x0_hat = self.train_model(torch.zeros_like(x0), b["hist"], t, b["hist_feat"], b["fut_feat"])
+        x0_hat = x0_hat.float()
+        power = self.cfg.train.window_weight_power
+        if power:
+            w = b["std"].double() ** power
+            w = (w / w.mean()).float()[:, None, None]
+            return (w * (x0_hat - x0) ** 2).mean()
+        return F.mse_loss(x0_hat, x0)
 
     def _set_mode(self, train: bool) -> None:
         self.model.train(train)

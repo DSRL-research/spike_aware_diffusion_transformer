@@ -1,21 +1,16 @@
 import argparse
-from pathlib import Path
 
 from configs import DATASETS, dataset_module
 from src.datasets import SeriesData
 from src.eval.metrics import KEYS, format_row, table_header
 from src.integration import s1_shift
 from src.models.spike_probs import SpikeProbTable
-from src.pipeline import (RESULTS, load_predictions, probabilities_path, run_forecaster, save_predictions,
-                          score_split, write_json)
+from src.pipeline import (RESULTS, load_predictions, model_dir, probabilities_path, run_forecaster,
+                          save_predictions, score_split, write_json)
 from src.train.train_vanilla import run_vanilla
 
 MODELS = ("transformer", "diffusion", "s2", "s3")
 NAMES = {"transformer": "Transformer", "diffusion": "Diffusion only", "s1": "S1", "s2": "S2", "s3": "S3"}
-
-
-def model_dir(dataset: str, model: str, seed: int) -> Path:
-    return RESULTS / dataset / model / f"seed_{seed}"
 
 
 def train(dataset: str, model: str, seed: int) -> None:
@@ -24,7 +19,7 @@ def train(dataset: str, model: str, seed: int) -> None:
     if (out / "predictions_test.npz").exists():
         return
     print(f"{dataset} {model} seed {seed}", flush=True)
-    if model == "transformer" and dataset == "wind":
+    if model == "transformer" and dataset.startswith("wind"):
         preds, history = run_vanilla(ds.VANILLA_DATA, ds.VANILLA_TRAINING, seed, out)
         write_json(out / "history.json", history)
         for split, pred in preds.items():

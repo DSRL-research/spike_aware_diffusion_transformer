@@ -9,7 +9,8 @@ from torch.utils.data import Dataset
 from configs.base import ROOT
 
 DLINEAR_PATH = ROOT / "third_party" / "LTSF-Linear" / "models" / "DLinear.py"
-TRAINING = dict(learning_rate=0.001, batch_size=16, train_epochs=10, patience=3)
+TRAINING = {"heat": dict(learning_rate=0.05, batch_size=16, train_epochs=10, patience=3),
+            "wind": dict(learning_rate=0.001, batch_size=16, train_epochs=10, patience=3)}
 
 
 def dlinear_module():

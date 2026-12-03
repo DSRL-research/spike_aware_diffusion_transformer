@@ -5,11 +5,13 @@ from configs.base import (DataConfig, DetectorConfig, DiffusionConfig, Experimen
 
 SEEDS = (42, 43, 44, 45, 46)
 DETECTOR_SEED = 0
+DETECTOR_SEEDS = (0, 1, 2, 3, 4)
 S1 = (0.9, 0.1)
 EQ32 = {"s2": 0.0, "s3": 0.0}
 CLIP_AT_ZERO = True
 UNIT = ("kW", 1.0)
 PROBABILITY_WINDOWS = "all"
+BLOCK_DAYS = 8
 
 DATA = DataConfig(name="wind", path="data/processed/wind.parquet", split=(0.6, 0.2, 0.2), history=72,
                   feature_groups=("cal", "obs", "tgt"), normalization="global",

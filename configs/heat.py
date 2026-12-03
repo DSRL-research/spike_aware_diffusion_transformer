@@ -5,11 +5,13 @@ from configs.base import (DataConfig, DetectorConfig, DiffusionConfig, Experimen
 
 SEEDS = (42, 43, 44, 45, 46)
 DETECTOR_SEED = 0
+DETECTOR_SEEDS = (0, 1, 2, 3, 4)
 S1 = (0.1, 0.75)
 EQ32 = {"s2": 0.2, "s3": 0.2}
 CLIP_AT_ZERO = False
 UNIT = ("kW", 1e-3)
 PROBABILITY_WINDOWS = "splits"
+BLOCK_DAYS = 3
 
 DATA = DataConfig(name="heat", path="data/processed/heat.parquet", split=(0.7, 0.2, 0.1), history=168,
                   feature_groups=("cal", "tgt"), absolute_level=True)

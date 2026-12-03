@@ -4,18 +4,18 @@ import copy
 import numpy as np
 import torch
 
-from configs import DATASETS, dataset_module
+from configs import dataset_module
 from src.baselines import dlinear as dl
 from src.datasets import SeriesData, make_datasets, make_loader
 from src.pipeline import RESULTS, save_predictions, score_split, write_json
 from src.seed import seed_everything
 
+DATASETS = ("heat", "wind")
 DEVICE = "cuda"
 LOADER_WORKERS = 4
 
 
-def fit(model, train_loader, val_loader) -> list:
-    s = dl.TRAINING
+def fit(model, train_loader, val_loader, s: dict) -> list:
     optimizer = torch.optim.Adam(model.parameters(), lr=s["learning_rate"])
     criterion = torch.nn.MSELoss()
     best, best_state, counter, history = None, None, 0, []
@@ -51,9 +51,10 @@ def run(dataset: str, seed: int) -> dict:
     data = make_datasets(ds_mod.DATA, series)
     model = dl.build_model(ds_mod.DATA.history, ds_mod.DATA.horizon).to(DEVICE)
     train, val, test = (dl.DLinearWindows(data[k]) for k in ("train", "val", "test"))
-    train_loader = make_loader(train, dl.TRAINING["batch_size"], shuffle=True, seed=seed, drop_last=True,
+    s = dl.TRAINING[dataset]
+    train_loader = make_loader(train, s["batch_size"], shuffle=True, seed=seed, drop_last=True,
                                num_workers=LOADER_WORKERS)
-    history = fit(model, train_loader, make_loader(val, 256, shuffle=False, seed=seed, num_workers=LOADER_WORKERS))
+    history = fit(model, train_loader, make_loader(val, 256, shuffle=False, seed=seed, num_workers=LOADER_WORKERS), s)
     out.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), out / "model.pt")
     pred = dl.predict(model, make_loader(test, 256, shuffle=False, seed=seed, num_workers=LOADER_WORKERS), DEVICE)

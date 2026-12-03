@@ -9,12 +9,18 @@ COLUMNS = ("spike_rate", "auprc", "auroc", "f1", "precision", "recall", "brier_s
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("dataset", choices=DATASETS)
+    parser.add_argument("--seeds", type=int, nargs="+")
     args = parser.parse_args()
     ds = dataset_module(args.dataset)
-    metrics = run_detector(ds.detector(), ds.DETECTOR_SEED, detector_dir(args.dataset), ds.PROBABILITY_WINDOWS)
-    print("| split | " + " | ".join(COLUMNS) + " |")
-    for split, m in metrics.items():
-        print(f"| {split} | " + " | ".join(f"{m[c]:.3f}" for c in COLUMNS) + " |")
+    for seed in args.seeds or (ds.DETECTOR_SEED,):
+        out = detector_dir(args.dataset)
+        if seed != ds.DETECTOR_SEED:
+            out = out / f"seed_{seed}"
+        metrics = run_detector(ds.detector(), seed, out, ds.PROBABILITY_WINDOWS)
+        print(f"seed {seed}")
+        print("| split | " + " | ".join(COLUMNS) + " |")
+        for split, m in metrics.items():
+            print(f"| {split} | " + " | ".join(f"{m[c]:.3f}" for c in COLUMNS) + " |")
 
 
 if __name__ == "__main__":
