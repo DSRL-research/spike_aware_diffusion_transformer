@@ -12,7 +12,7 @@ pip install -r requirements.txt        # or: conda env create -f environment.yml
 bash scripts/fetch_third_party.sh      # official code of the baselines, only needed to run them
 ```
 
-`fetch_third_party.sh` downloads the authors' code, unchanged, into `third_party/`: [CSDI](https://arxiv.org/abs/2107.03502)
+`fetch_third_party.sh` downloads the authors' code, into `third_party/`: [CSDI](https://arxiv.org/abs/2107.03502)
 ([ermongroup/CSDI](https://github.com/ermongroup/CSDI), commit `7f24a43`), [TimeGrad](https://proceedings.mlr.press/v139/rasul21a.html)
 ([zalandoresearch/pytorch-ts](https://github.com/zalandoresearch/pytorch-ts), release v0.6.0, with two modules of gluonts
 0.9.0), [DLinear](https://arxiv.org/abs/2205.13504) ([cure-lab/LTSF-Linear](https://github.com/cure-lab/LTSF-Linear), commit `0c11366`),
@@ -106,11 +106,8 @@ Ablations (after steps 1 and 2):
 | seeds | forecasters, baselines and noise-family study 42-46, detector 0 (other detector seeds 1-4); k study 42-44 | forecasters, baselines and noise-family study 42-46, detector 0 (other detector seeds 1-4) | forecasters, baselines and noise-family study 42-46, detector 0 (other detector seeds 1-4) |
 | bootstrap block length | 3 days | 8 days | 8 days |
 
-All hyperparameters are in `configs/heat.py`, `configs/wind.py`, `configs/wind_nofuture.py` and `configs/base.py`. Metrics are computed on the test
-split after averaging the overlapping forecasts of each hour; wind forecasts are clipped at zero. Training uses
-deterministic GPU algorithms and fixed seeds, so reruns on the same hardware and software give the same numbers, except
-TimeGrad, whose dilated convolutions run with non-deterministic cuDNN kernels (the deterministic ones are about 200 times
-slower).
+All hyperparameters are in `configs/heat.py`, `configs/wind.py`, `configs/wind_nofuture.py` and `configs/base.py`. Training uses
+deterministic GPU algorithms and fixed seeds, so reruns on the same hardware and software give the same numbers.
 
 ## Layout
 
